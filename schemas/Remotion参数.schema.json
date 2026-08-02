@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["fps", "width", "height", "durationSeconds", "anchor", "inserts", "captions", "inputVersions"],
+  "properties": {
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+    "width": {"type": "integer", "minimum": 1},
+    "height": {"type": "integer", "minimum": 1},
+    "durationSeconds": {"type": "number", "exclusiveMinimum": 0},
+    "anchor": {
+      "type": "object",
+      "required": ["src"],
+      "properties": {"src": {"type": "string", "minLength": 1}}
+    },
+    "inserts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["assetId", "src", "mediaType", "sourceWidth", "sourceHeight", "sourceInSeconds", "sourceOutSeconds", "renderStartSeconds", "renderEndSeconds", "timelineStartSeconds", "timelineEndSeconds", "transitionSeconds", "layout", "mainState"]
+      }
+    },
+    "captions": {"type": "array"},
+    "inputVersions": {"type": "object"}
+  },
+  "additionalProperties": true
+}

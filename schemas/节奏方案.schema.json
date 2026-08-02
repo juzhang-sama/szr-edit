@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["duration_seconds", "decisions"],
+  "properties": {
+    "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "asset_duration_seconds", "speech_window", "source_window", "timeline_window", "render_window", "effective_dwell_seconds", "transition_seconds", "visual_chapter", "layout", "main_state", "reason", "rejected_alternatives"],
+        "properties": {
+          "asset_id": {"type": "string", "minLength": 1},
+          "asset_duration_seconds": {"type": "number", "minimum": 0},
+          "speech_window": {"$ref": "#/$defs/window"},
+          "source_window": {"$ref": "#/$defs/window"},
+          "timeline_window": {"$ref": "#/$defs/window"},
+          "render_window": {"$ref": "#/$defs/window"},
+          "effective_dwell_seconds": {"type": "number", "exclusiveMinimum": 0},
+          "transition_seconds": {"type": "number", "minimum": 0},
+          "visual_chapter": {"type": "string", "minLength": 1},
+          "layout": {"enum": ["portrait", "landscape", "brand_evidence"]},
+          "main_state": {"enum": ["fullscreen", "pip_left", "pip_right", "hidden"]},
+          "reason": {"type": "string", "minLength": 1},
+          "rejected_alternatives": {"type": "array"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "window": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0}, {"type": "number", "minimum": 0}], "minItems": 2, "maxItems": 2}
+  },
+  "additionalProperties": true
+}

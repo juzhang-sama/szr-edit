@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["proposals"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "scope", "rule", "evidence", "status"],
+        "properties": {
+          "rule_id": {"type": "string", "minLength": 1},
+          "scope": {"enum": ["global", "type", "project_only"]},
+          "target_key": {"type": "string", "minLength": 1},
+          "rule": {"type": "object"},
+          "evidence": {"type": "string", "minLength": 1},
+          "status": {"enum": ["proposed", "approved", "rejected"]},
+          "approval_id": {"type": "string", "minLength": 1}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"scope": {"enum": ["type", "project_only"]}}},
+            "then": {"required": ["target_key"]}
+          },
+          {
+            "if": {"properties": {"status": {"const": "approved"}}},
+            "then": {"required": ["approval_id"]}
+          }
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

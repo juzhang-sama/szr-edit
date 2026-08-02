@@ -1,0 +1,7 @@
+interface:
+  display_name: "SZR Edit"
+  short_description: "基于本地素材与口播语义制作可确认、可复用的增强剪辑"
+  default_prompt: "使用 $szr-edit 分析我的主素材和素材库，先确认工作流，再制作口播增强视频。"
+
+policy:
+  allow_implicit_invocation: true

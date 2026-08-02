@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["preset", "execution_mode", "anchor_policy", "local_assets_first", "ai_policy", "target"],
+  "properties": {
+    "preset": {"type": "string", "minLength": 1},
+    "execution_mode": {"enum": ["quick", "precision"]},
+    "anchor_policy": {"enum": ["protect_complete", "trim_mistakes_only", "editorial_cut"]},
+    "local_assets_first": {"const": true},
+    "ai_policy": {"const": "explicit_approval"},
+    "insert_density": {"enum": ["restrained", "balanced", "energetic"]},
+    "pacing": {"enum": ["restrained", "measured", "energetic"]},
+    "target": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "properties": {
+        "platform": {"type": "string"},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "fps": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,15 @@
+{
+  "preset": "brand_story",
+  "execution_mode": "precision",
+  "anchor_policy": "protect_complete",
+  "local_assets_first": true,
+  "ai_policy": "explicit_approval",
+  "insert_density": "balanced",
+  "pacing": "measured",
+  "target": {
+    "platform": "douyin",
+    "width": 180,
+    "height": 320,
+    "fps": 30
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "duration_seconds": 60,
+  "visual_change_budget_per_minute": [10, 13],
+  "decisions": [
+    {
+      "asset_id": "rehab-check",
+      "asset_duration_seconds": 8,
+      "speech_window": [9.2, 13.1],
+      "source_window": [0.5, 3.0],
+      "timeline_window": [10.0, 12.5],
+      "render_window": [9.5, 13.0],
+      "effective_dwell_seconds": 2.5,
+      "transition_seconds": 0.5,
+      "visual_chapter": "injury-and-rehab",
+      "layout": "landscape",
+      "main_state": "pip_left",
+      "reason": "检查动作直接解释伤病对身体的影响",
+      "rejected_alternatives": [
+        {"asset_id": "wide-room", "reason": "识别成本高且与口播关系较弱"}
+      ]
+    },
+    {
+      "asset_id": "rehab-training",
+      "asset_duration_seconds": 9,
+      "speech_window": [12.6, 16.0],
+      "source_window": [2.0, 4.5],
+      "timeline_window": [12.8, 15.3],
+      "render_window": [12.3, 15.8],
+      "effective_dwell_seconds": 2.5,
+      "transition_seconds": 0.5,
+      "visual_chapter": "injury-and-rehab",
+      "layout": "landscape",
+      "main_state": "pip_left",
+      "reason": "连续训练镜头补完康复过程，并保持小窗状态",
+      "rejected_alternatives": []
+    },
+    {
+      "asset_id": "real-store-signage",
+      "asset_duration_seconds": 6,
+      "speech_window": [29.5, 33.5],
+      "source_window": [1.0, 4.0],
+      "timeline_window": [30.0, 33.0],
+      "render_window": [29.5, 33.5],
+      "effective_dwell_seconds": 3.0,
+      "transition_seconds": 0.5,
+      "visual_chapter": "brand-proof",
+      "layout": "brand_evidence",
+      "main_state": "hidden",
+      "reason": "真实门头完整展示品牌名称，构成事实证据",
+      "rejected_alternatives": []
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["matches"],
+  "properties": {
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["speech_window", "classification", "reason", "rejected_alternatives"],
+        "properties": {
+          "speech_window": {"$ref": "#/$defs/window"},
+          "classification": {"enum": ["direct_match", "weak_match", "visual_gap", "speaker_priority", "brand_evidence_required"]},
+          "asset_id": {"type": ["string", "null"]},
+          "reason": {"type": "string", "minLength": 1},
+          "rejected_alternatives": {"type": "array"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "window": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0}, {"type": "number", "minimum": 0}], "minItems": 2, "maxItems": 2}
+  },
+  "additionalProperties": true
+}

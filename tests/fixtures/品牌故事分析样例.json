@@ -1,0 +1,21 @@
+{
+  "identity_rules": {
+    "anchor_speaker": "confirmed_by_user_and_reference_frames",
+    "unknown_person": "do_not_identify_as_named_person"
+  },
+  "semantic_examples": [
+    {
+      "speech_window": [12.0, 15.0],
+      "classification": "speaker_priority",
+      "selected_asset": null,
+      "reason": "关键人物与情绪表达由主讲人承担"
+    },
+    {
+      "speech_window": [30.0, 34.0],
+      "classification": "brand_evidence_required",
+      "selected_asset": "real-store-signage",
+      "source_window": [1.2, 4.0],
+      "reason": "真实门头完整显示品牌名称"
+    }
+  ]
+}

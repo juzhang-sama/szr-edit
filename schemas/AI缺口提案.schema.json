@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["proposals"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gap_id", "classification", "status", "purpose", "truth_boundary", "provider", "model", "estimated_cost_usd", "duration_seconds", "local_alternative"],
+        "properties": {
+          "gap_id": {"type": "string", "minLength": 1},
+          "classification": {"enum": ["visual_gap", "weak_match"]},
+          "status": {"enum": ["proposal_only_not_called", "approved", "called", "completed", "failed"]},
+          "approval_id": {"type": "string", "minLength": 1},
+          "weak_match_approval_id": {"type": "string", "minLength": 1},
+          "purpose": {"type": "string", "minLength": 1},
+          "truth_boundary": {"type": "string", "minLength": 1},
+          "provider": {"type": "string", "minLength": 1},
+          "model": {"type": "string", "minLength": 1},
+          "estimated_cost_usd": {"type": "number", "minimum": 0},
+          "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+          "local_alternative": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

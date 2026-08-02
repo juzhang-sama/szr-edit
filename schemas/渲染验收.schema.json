@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["status", "checks", "output_path"],
+  "properties": {
+    "status": {"enum": ["passed", "failed", "awaiting_human"]},
+    "output_path": {"type": "string", "minLength": 1},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["name", "passed"]}}
+  },
+  "additionalProperties": true
+}
