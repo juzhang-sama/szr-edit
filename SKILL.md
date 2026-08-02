@@ -32,6 +32,11 @@ description: 使用 OpenMontage、Remotion 和 FFmpeg 制作以人物口播为�
 - 默认完整保留主素材画面、时序、停顿、气口和原声；贴片默认静音。
 - 未经明确批准，不调用 AI 或付费服务。提案状态保持 `proposal_only_not_called`。
 - 贴片默认 `contain`、no-upscale；禁止拉伸、裁切铺满、低清放大和模糊素材背景。
+- 前三秒必须形成显式 `hook_plan`；要求视觉变化时，声明时刻必须与首个实际渲染窗口一致。
+- 每个贴片必须声明素材职责、观众可见文案、内部选择理由、视觉章节、转场类型以及独立的 PiP 入场/出场时长。
+- 同一视觉章节的连续贴片共享一次主素材全屏↔PiP 状态动画；主素材按全片时间同步播放，禁止在贴片切换时重启。
+- 相邻贴片必须使用真实互补 crossfade 或明确回到主素材；转场手柄不计入有效停留。
+- 品牌证据强制隐藏 PiP 和解释卡，媒体区与字幕安全区不得碰撞；字幕样式、单行字数和最大行数来自已确认契约。
 - Remotion 负责确定性视觉合成；FFmpeg 负责探测、批准音轨的码流复制和技术验收。
 - Provider、模型、runtime 或 composition mode 发生变化时，先沟通，再以相同 `(category, subject)` 追加 decision log。
 - 技术通过不等于用户通过。用户实际观看最终成片前，checkpoint 保持 `awaiting_human`。

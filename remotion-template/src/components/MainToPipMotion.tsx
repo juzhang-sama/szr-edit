@@ -1,16 +1,19 @@
 import React from "react";
 import {useCurrentFrame, useVideoConfig} from "remotion";
-import {mainToPipRect, type Rect} from "../motion";
+import {mainToPipRect, mainToPipRectAtAmount, type Rect} from "../motion";
 
 export const MainToPipMotion: React.FC<{
   children: React.ReactNode;
   transitionFrames: number;
   pip: Rect;
   borderColor?: string;
-}> = ({children, transitionFrames, pip, borderColor = "rgba(255,255,255,0.92)"}) => {
+  amount?: number;
+}> = ({children, transitionFrames, pip, borderColor = "rgba(255,255,255,0.92)", amount}) => {
   const frame = useCurrentFrame();
   const {width, height} = useVideoConfig();
-  const rect = mainToPipRect(frame, transitionFrames, {width, height}, pip);
+  const rect = amount === undefined
+    ? mainToPipRect(frame, transitionFrames, {width, height}, pip)
+    : mainToPipRectAtAmount(amount, {width, height}, pip);
   return (
     <div
       style={{
@@ -29,4 +32,3 @@ export const MainToPipMotion: React.FC<{
     </div>
   );
 };
-

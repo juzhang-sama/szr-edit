@@ -29,6 +29,11 @@ def _contract() -> dict:
         "pacing": "measured",
         "require_timeline_approval": True,
         "require_smoke_preview": True,
+        "caption_style": {
+            "font_family": "SimHei", "font_size": 28, "max_chars_per_line": 14, "max_lines": 2,
+            "bottom_margin": 92, "background_color": "rgba(24,22,19,0.82)", "text_color": "#ffffff",
+            "highlight_color": "#f4c95d",
+        },
         "target": {"platform": "douyin", "width": 720, "height": 1280, "fps": 30},
     }
 

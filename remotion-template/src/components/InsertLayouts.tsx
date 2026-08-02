@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill} from "remotion";
+import {AbsoluteFill, useVideoConfig} from "remotion";
 import type {Insert} from "../types";
 
 const copy = (insert: Insert) => (
@@ -9,9 +9,17 @@ const copy = (insert: Insert) => (
   </div>
 );
 
-export const InsertLayout: React.FC<{insert: Insert; children: React.ReactNode}> = ({insert, children}) => {
+type MediaBox = {width: number; height: number};
+
+export const InsertLayout: React.FC<{insert: Insert; children: (box: MediaBox) => React.ReactNode}> = ({insert, children}) => {
+  const {width, height} = useVideoConfig();
   const brand = insert.layout === "brand_evidence";
   const portrait = insert.layout === "portrait";
+  const mediaBox = brand
+    ? {width: width - 116, height: height - 248}
+    : portrait
+      ? {width: width - 358, height: height - 335}
+      : {width: width - 104, height: height - 428};
   return (
     <AbsoluteFill style={{backgroundColor: "#f4f0e8", padding: brand ? 58 : 48}}>
       <div
@@ -28,10 +36,11 @@ export const InsertLayout: React.FC<{insert: Insert; children: React.ReactNode}>
           justifyContent: "center",
         }}
       >
-        {children}
+        {children(mediaBox)}
       </div>
-      <div style={{position: "absolute", left: 58, right: portrait ? 56 : 58, bottom: 215}}>{copy(insert)}</div>
+      {!brand && (insert.title || insert.explanation) ? (
+        <div style={{position: "absolute", left: 58, right: portrait ? 56 : 58, bottom: 215}}>{copy(insert)}</div>
+      ) : null}
     </AbsoluteFill>
   );
 };
-

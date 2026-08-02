@@ -24,6 +24,12 @@ PROTECTED_DEFAULTS = {
     "ai_policy": "explicit_approval",
     "local_assets_first": True,
 }
+ROLE_MINIMUM_DWELL_SECONDS = {
+    "visual_only": 1.8,
+    "short_title": 2.3,
+    "full_explanation": 3.0,
+    "brand_evidence": 2.5,
+}
 
 
 def _deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
@@ -65,7 +71,27 @@ def validate_artifact(kind: str, data: dict) -> list[str]:
             if proposal.get("status") in {"approved", "called", "completed", "failed"} and not proposal.get("approval_id"):
                 errors.append(f"proposals.{index}.approval_id: required after approval")
     elif kind == "节奏方案":
+        duration = data.get("duration_seconds")
+        hook = data.get("hook_plan", {})
+        hook_window = hook.get("window", [])
+        if len(hook_window) == 2 and isinstance(duration, (int, float)):
+            if abs(hook_window[0]) > 1e-6 or hook_window[1] > min(3, duration) + 1e-6:
+                errors.append("hook_plan.window: must start at 0 and finish within the first three seconds")
+            first_change = hook.get("first_visual_change_seconds")
+            if isinstance(first_change, (int, float)) and not hook_window[0] <= first_change <= hook_window[1]:
+                errors.append("hook_plan.first_visual_change_seconds: must fall inside hook window")
         decisions = data.get("decisions", [])
+        if len(hook_window) == 2 and decisions:
+            first_render_starts = [item.get("render_window", [None])[0] for item in decisions if len(item.get("render_window", [])) == 2]
+            first_render_starts = [item for item in first_render_starts if isinstance(item, (int, float))]
+            if first_render_starts:
+                earliest_change = min(first_render_starts)
+                declared_change = hook.get("first_visual_change_seconds")
+                if hook.get("visual_change_required") and isinstance(declared_change, (int, float)):
+                    if abs(earliest_change - declared_change) > 0.25:
+                        errors.append("hook_plan.first_visual_change_seconds: must match the first rendered visual change")
+                elif not hook.get("visual_change_required") and earliest_change < hook_window[1] - 1e-6:
+                    errors.append("hook_plan.visual_change_required: false conflicts with a visual change inside the hook window")
         for index, decision in enumerate(decisions):
             window = decision.get("source_window", [])
             duration = decision.get("asset_duration_seconds")
@@ -76,6 +102,17 @@ def validate_artifact(kind: str, data: dict) -> list[str]:
             render = decision.get("render_window", [])
             dwell = decision.get("effective_dwell_seconds")
             transition = decision.get("transition_seconds", 0)
+            speech = decision.get("speech_window", [])
+            for field_name, field_window in (("speech_window", speech), ("timeline_window", timeline), ("render_window", render)):
+                if len(field_window) == 2 and isinstance(duration, (int, float)):
+                    if field_window[0] >= field_window[1] or field_window[1] > data["duration_seconds"] + 1e-6:
+                        errors.append(f"decisions.{index}.{field_name}: outside project duration or not increasing")
+            role = decision.get("role")
+            minimum_dwell = ROLE_MINIMUM_DWELL_SECONDS.get(role)
+            if isinstance(dwell, (int, float)) and minimum_dwell is not None and dwell + 1e-6 < minimum_dwell:
+                errors.append(
+                    f"decisions.{index}.effective_dwell_seconds: minimum dwell for {role} is {minimum_dwell:.1f}s"
+                )
             if len(timeline) == 2 and isinstance(dwell, (int, float)):
                 visible = timeline[1] - timeline[0]
                 if dwell > visible + 1e-6:
@@ -83,11 +120,22 @@ def validate_artifact(kind: str, data: dict) -> list[str]:
             if len(timeline) == 2 and len(render) == 2 and isinstance(transition, (int, float)):
                 if render[0] > timeline[0] - transition + 1e-6 or render[1] < timeline[1] + transition - 1e-6:
                     errors.append(f"decisions.{index}.render_window: missing transition handles")
+            if len(speech) == 2 and len(timeline) == 2 and (speech[1] <= timeline[0] or timeline[1] <= speech[0]):
+                errors.append(f"decisions.{index}.speech_window: must overlap timeline_window")
+            if decision.get("role") == "brand_evidence":
+                if decision.get("layout") != "brand_evidence" or decision.get("main_state") != "hidden":
+                    errors.append(f"decisions.{index}: 品牌证据 must use brand_evidence layout with hidden anchor")
+                if decision.get("display_copy"):
+                    errors.append(f"decisions.{index}.display_copy: 品牌证据 must not be covered by explanation copy")
         for index, (previous, current) in enumerate(zip(decisions, decisions[1:]), start=1):
             previous_window = previous.get("timeline_window", [])
             current_window = current.get("timeline_window", [])
             if len(previous_window) != 2 or len(current_window) != 2:
                 continue
+            previous_render = previous.get("render_window", [])
+            current_render = current.get("render_window", [])
+            if len(previous_render) == 2 and len(current_render) == 2 and current_render[0] < previous_render[0]:
+                errors.append(f"decisions.{index}.render_window: decisions must be ordered by render start")
             gap = current_window[0] - previous_window[1]
             if (
                 0 <= gap < 0.5

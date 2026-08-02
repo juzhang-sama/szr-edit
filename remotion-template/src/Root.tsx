@@ -17,9 +17,11 @@ export const RemotionRoot: React.FC = () => (
       height: 1280,
       fps: 30,
       durationSeconds: 60,
+      hookPlan: {window: [0, 3], strategy: "speaker_first", visualChangeRequired: false, firstVisualChangeSeconds: 3, reason: "默认主讲人开场", title: ""},
       anchor: {src: ""},
       inserts: [],
       captions: [],
+      captionStyle: {fontFamily: "SimHei", fontSize: 28, maxCharsPerLine: 14, maxLines: 2, bottomMargin: 92, backgroundColor: "rgba(24,22,19,0.82)", textColor: "#ffffff", highlightColor: "#f4c95d"},
       inputVersions: {},
     }}
     calculateMetadata={({props}) => ({

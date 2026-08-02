@@ -11,6 +11,29 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CAPTION_STYLE = {
+    "font_family": "SimHei",
+    "font_size": 28,
+    "max_chars_per_line": 14,
+    "max_lines": 2,
+    "bottom_margin": 92,
+    "background_color": "rgba(24,22,19,0.82)",
+    "text_color": "#ffffff",
+    "highlight_color": "#f4c95d",
+}
+
+
+def _camel_caption_style(style: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "fontFamily": style["font_family"],
+        "fontSize": style["font_size"],
+        "maxCharsPerLine": style["max_chars_per_line"],
+        "maxLines": style["max_lines"],
+        "bottomMargin": style["bottom_margin"],
+        "backgroundColor": style["background_color"],
+        "textColor": style["text_color"],
+        "highlightColor": style["highlight_color"],
+    }
 
 
 def _load_validator():
@@ -75,6 +98,14 @@ def build_props(
     _stage_read_only(anchor_source, public_path / anchor_name)
 
     assets = {asset["asset_id"]: asset for asset in asset_catalog["assets"]}
+    caption_style = _camel_caption_style(contract.get("caption_style", DEFAULT_CAPTION_STYLE))
+    caption_capacity = caption_style["maxCharsPerLine"] * caption_style["maxLines"]
+    for index, caption in enumerate(captions):
+        visible_text = re.sub(r"\s+", "", str(caption.get("text", "")))
+        if len(visible_text) > caption_capacity:
+            raise ValueError(
+                f"字幕 {index} 超过 {caption_style['maxLines']} 行 × {caption_style['maxCharsPerLine']} 字上限，请先拆分"
+            )
     inserts: list[dict[str, Any]] = []
     for decision in rhythm_plan["decisions"]:
         asset_id = decision["asset_id"]
@@ -89,6 +120,16 @@ def build_props(
         source_window = decision["source_window"]
         timeline_window = decision["timeline_window"]
         render_window = decision["render_window"]
+        if asset.get("brand_evidence"):
+            if decision["layout"] != "brand_evidence" or decision["main_state"] != "hidden" or decision.get("display_copy"):
+                raise ValueError(f"品牌证据 {asset_id} 必须完整展示：隐藏主素材小窗且不得叠加解释文案")
+        fps = contract["target"]["fps"]
+        hold_first = int(decision.get("hold_first_frames", 0))
+        hold_last = int(decision.get("hold_last_frames", 0))
+        render_frames = max(1, round((render_window[1] - render_window[0]) * fps))
+        source_frames = max(1, round((source_window[1] - source_window[0]) * fps))
+        missing_frames = max(0, render_frames - source_frames - hold_first - hold_last)
+        hold_last += missing_frames
         inserts.append(
             {
                 "assetId": asset_id,
@@ -103,11 +144,17 @@ def build_props(
                 "timelineStartSeconds": timeline_window[0],
                 "timelineEndSeconds": timeline_window[1],
                 "transitionSeconds": decision["transition_seconds"],
-                "holdFirstFrames": decision.get("hold_first_frames", 0),
-                "holdLastFrames": decision.get("hold_last_frames", 0),
+                "transitionType": decision["transition_type"],
+                "pipEnterSeconds": decision["pip_enter_seconds"],
+                "pipExitSeconds": decision["pip_exit_seconds"],
+                "visualChapter": decision["visual_chapter"],
+                "role": decision["role"],
+                "holdFirstFrames": hold_first,
+                "holdLastFrames": hold_last,
                 "layout": decision["layout"],
                 "mainState": decision["main_state"],
-                "explanation": decision.get("reason"),
+                "editorialReason": decision["reason"],
+                "explanation": decision.get("display_copy", ""),
                 "title": decision.get("title"),
             }
         )
@@ -118,9 +165,18 @@ def build_props(
         "height": target["height"],
         "fps": target["fps"],
         "durationSeconds": rhythm_plan["duration_seconds"],
+        "hookPlan": {
+            "window": rhythm_plan["hook_plan"]["window"],
+            "strategy": rhythm_plan["hook_plan"]["strategy"],
+            "visualChangeRequired": rhythm_plan["hook_plan"]["visual_change_required"],
+            "firstVisualChangeSeconds": rhythm_plan["hook_plan"]["first_visual_change_seconds"],
+            "reason": rhythm_plan["hook_plan"]["reason"],
+            "title": rhythm_plan["hook_plan"].get("title", ""),
+        },
         "anchor": {"src": anchor_name},
         "inserts": inserts,
         "captions": captions,
+        "captionStyle": caption_style,
         "inputVersions": input_versions,
     }
     _raise_validation("Remotion参数", props)

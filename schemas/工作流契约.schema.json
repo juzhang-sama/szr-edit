@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["preset", "execution_mode", "anchor_policy", "local_assets_first", "ai_policy", "target"],
+  "required": ["preset", "execution_mode", "anchor_policy", "local_assets_first", "ai_policy", "caption_style", "target"],
   "properties": {
     "preset": {"type": "string", "minLength": 1},
     "execution_mode": {"enum": ["quick", "precision"]},
@@ -10,6 +10,21 @@
     "ai_policy": {"const": "explicit_approval"},
     "insert_density": {"enum": ["restrained", "balanced", "energetic"]},
     "pacing": {"enum": ["restrained", "measured", "energetic"]},
+    "caption_style": {
+      "type": "object",
+      "required": ["font_family", "font_size", "max_chars_per_line", "max_lines", "bottom_margin", "background_color", "text_color", "highlight_color"],
+      "properties": {
+        "font_family": {"type": "string", "minLength": 1},
+        "font_size": {"type": "integer", "minimum": 18, "maximum": 64},
+        "max_chars_per_line": {"type": "integer", "minimum": 6, "maximum": 30},
+        "max_lines": {"type": "integer", "minimum": 1, "maximum": 3},
+        "bottom_margin": {"type": "integer", "minimum": 48, "maximum": 240},
+        "background_color": {"type": "string", "minLength": 1},
+        "text_color": {"type": "string", "minLength": 1},
+        "highlight_color": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
     "target": {
       "type": "object",
       "required": ["width", "height", "fps"],

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["fps", "width", "height", "durationSeconds", "anchor", "inserts", "captions", "inputVersions"],
+  "required": ["fps", "width", "height", "durationSeconds", "hookPlan", "anchor", "inserts", "captions", "captionStyle", "inputVersions"],
   "properties": {
     "fps": {"type": "number", "exclusiveMinimum": 0},
     "width": {"type": "integer", "minimum": 1},
@@ -16,10 +16,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["assetId", "src", "mediaType", "sourceWidth", "sourceHeight", "sourceInSeconds", "sourceOutSeconds", "renderStartSeconds", "renderEndSeconds", "timelineStartSeconds", "timelineEndSeconds", "transitionSeconds", "layout", "mainState"]
+        "required": ["assetId", "src", "mediaType", "sourceWidth", "sourceHeight", "sourceInSeconds", "sourceOutSeconds", "renderStartSeconds", "renderEndSeconds", "timelineStartSeconds", "timelineEndSeconds", "transitionSeconds", "transitionType", "pipEnterSeconds", "pipExitSeconds", "visualChapter", "role", "layout", "mainState", "editorialReason", "explanation"]
       }
     },
     "captions": {"type": "array"},
+    "captionStyle": {"type": "object"},
+    "hookPlan": {"type": "object"},
     "inputVersions": {"type": "object"}
   },
   "additionalProperties": true

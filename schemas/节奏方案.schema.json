@@ -1,14 +1,27 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["duration_seconds", "decisions"],
+  "required": ["duration_seconds", "hook_plan", "decisions"],
   "properties": {
     "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+    "hook_plan": {
+      "type": "object",
+      "required": ["window", "strategy", "visual_change_required", "first_visual_change_seconds", "reason"],
+      "properties": {
+        "window": {"$ref": "#/$defs/window"},
+        "strategy": {"enum": ["speaker_first", "insert_first", "title_first"]},
+        "visual_change_required": {"type": "boolean"},
+        "first_visual_change_seconds": {"type": "number", "minimum": 0, "maximum": 3},
+        "reason": {"type": "string", "minLength": 1},
+        "title": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
     "decisions": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["asset_id", "asset_duration_seconds", "speech_window", "source_window", "timeline_window", "render_window", "effective_dwell_seconds", "transition_seconds", "visual_chapter", "layout", "main_state", "reason", "rejected_alternatives"],
+        "required": ["asset_id", "asset_duration_seconds", "speech_window", "source_window", "timeline_window", "render_window", "effective_dwell_seconds", "transition_seconds", "transition_type", "pip_enter_seconds", "pip_exit_seconds", "visual_chapter", "role", "layout", "main_state", "reason", "display_copy", "rejected_alternatives"],
         "properties": {
           "asset_id": {"type": "string", "minLength": 1},
           "asset_duration_seconds": {"type": "number", "minimum": 0},
@@ -18,10 +31,15 @@
           "render_window": {"$ref": "#/$defs/window"},
           "effective_dwell_seconds": {"type": "number", "exclusiveMinimum": 0},
           "transition_seconds": {"type": "number", "minimum": 0},
+          "transition_type": {"enum": ["crossfade", "fade_through_anchor"]},
+          "pip_enter_seconds": {"type": "number", "minimum": 0.1, "maximum": 2},
+          "pip_exit_seconds": {"type": "number", "minimum": 0.1, "maximum": 2},
           "visual_chapter": {"type": "string", "minLength": 1},
+          "role": {"enum": ["visual_only", "short_title", "full_explanation", "brand_evidence"]},
           "layout": {"enum": ["portrait", "landscape", "brand_evidence"]},
           "main_state": {"enum": ["fullscreen", "pip_left", "pip_right", "hidden"]},
           "reason": {"type": "string", "minLength": 1},
+          "display_copy": {"type": "string"},
           "rejected_alternatives": {"type": "array"}
         },
         "additionalProperties": true

@@ -1,6 +1,13 @@
 {
   "duration_seconds": 60,
   "visual_change_budget_per_minute": [10, 13],
+  "hook_plan": {
+    "window": [0, 3],
+    "strategy": "speaker_first",
+    "visual_change_required": false,
+    "first_visual_change_seconds": 3,
+    "reason": "主讲人先建立问题，再进入解释素材"
+  },
   "decisions": [
     {
       "asset_id": "rehab-check",
@@ -11,10 +18,15 @@
       "render_window": [9.5, 13.0],
       "effective_dwell_seconds": 2.5,
       "transition_seconds": 0.5,
+      "transition_type": "crossfade",
+      "pip_enter_seconds": 0.7,
+      "pip_exit_seconds": 0.6,
       "visual_chapter": "injury-and-rehab",
+      "role": "visual_only",
       "layout": "landscape",
       "main_state": "pip_left",
       "reason": "检查动作直接解释伤病对身体的影响",
+      "display_copy": "",
       "rejected_alternatives": [
         {"asset_id": "wide-room", "reason": "识别成本高且与口播关系较弱"}
       ]
@@ -28,10 +40,15 @@
       "render_window": [12.3, 15.8],
       "effective_dwell_seconds": 2.5,
       "transition_seconds": 0.5,
+      "transition_type": "crossfade",
+      "pip_enter_seconds": 0.7,
+      "pip_exit_seconds": 0.6,
       "visual_chapter": "injury-and-rehab",
+      "role": "visual_only",
       "layout": "landscape",
       "main_state": "pip_left",
       "reason": "连续训练镜头补完康复过程，并保持小窗状态",
+      "display_copy": "",
       "rejected_alternatives": []
     },
     {
@@ -43,10 +60,15 @@
       "render_window": [29.5, 33.5],
       "effective_dwell_seconds": 3.0,
       "transition_seconds": 0.5,
+      "transition_type": "crossfade",
+      "pip_enter_seconds": 0.7,
+      "pip_exit_seconds": 0.6,
       "visual_chapter": "brand-proof",
+      "role": "brand_evidence",
       "layout": "brand_evidence",
       "main_state": "hidden",
       "reason": "真实门头完整展示品牌名称，构成事实证据",
+      "display_copy": "",
       "rejected_alternatives": []
     }
   ]

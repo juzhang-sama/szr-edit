@@ -2,10 +2,16 @@ import React from "react";
 import {Video} from "@remotion/media";
 import {Freeze, Img, Sequence, staticFile, useVideoConfig} from "remotion";
 import type {Insert} from "../types";
+import {noUpscaleMediaStyle} from "../motion";
 
-export const TimedInsertMedia: React.FC<{insert: Insert}> = ({insert}) => {
+export const TimedInsertMedia: React.FC<{insert: Insert; boxWidth: number; boxHeight: number}> = ({insert, boxWidth, boxHeight}) => {
   const {fps} = useVideoConfig();
-  const style: React.CSSProperties = {width: "100%", height: "100%", objectFit: "contain"};
+  const style: React.CSSProperties = noUpscaleMediaStyle(
+    insert.sourceWidth,
+    insert.sourceHeight,
+    boxWidth,
+    boxHeight,
+  );
   if (insert.mediaType === "image") {
     return <Img src={staticFile(insert.src)} style={style} />;
   }
@@ -34,4 +40,3 @@ export const TimedInsertMedia: React.FC<{insert: Insert}> = ({insert}) => {
     </>
   );
 };
-
