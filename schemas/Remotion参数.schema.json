@@ -20,7 +20,7 @@
       }
     },
     "captions": {"type": "array"},
-    "captionStyle": {"type": "object"},
+    "captionStyle": {"type": "object", "required": ["safeAreaHeight"]},
     "hookPlan": {"type": "object"},
     "inputVersions": {"type": "object"}
   },

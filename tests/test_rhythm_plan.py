@@ -160,3 +160,37 @@ def test_decisions_are_chronological_for_deterministic_layering() -> None:
     errors = validator.validate_artifact("节奏方案", data)
 
     assert any("ordered by render start" in error for error in errors)
+
+
+def test_title_first_hook_requires_non_empty_title() -> None:
+    validator = _load_validator()
+    data = _fixture()
+    data["hook_plan"].update({"strategy": "title_first", "title": ""})
+
+    errors = validator.validate_artifact("节奏方案", data)
+
+    assert any("title_first" in error and "title" in error for error in errors)
+
+
+def test_effective_timeline_must_stay_inside_matched_speech_window() -> None:
+    validator = _load_validator()
+    data = _fixture()
+    data["decisions"][0]["speech_window"] = [10, 11]
+
+    errors = validator.validate_artifact("节奏方案", data)
+
+    assert any("inside speech_window" in error for error in errors)
+
+
+def test_role_copy_contract_is_enforced() -> None:
+    validator = _load_validator()
+    data = _fixture()
+    visual = data["decisions"][0]
+    visual["display_copy"] = "不应出现的解释"
+    titled = data["decisions"][1]
+    titled.update({"role": "short_title", "title": ""})
+
+    errors = validator.validate_artifact("节奏方案", data)
+
+    assert any("visual_only" in error for error in errors)
+    assert any("short_title" in error for error in errors)

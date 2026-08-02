@@ -21,7 +21,7 @@ export const RemotionRoot: React.FC = () => (
       anchor: {src: ""},
       inserts: [],
       captions: [],
-      captionStyle: {fontFamily: "SimHei", fontSize: 28, maxCharsPerLine: 14, maxLines: 2, bottomMargin: 92, backgroundColor: "rgba(24,22,19,0.82)", textColor: "#ffffff", highlightColor: "#f4c95d"},
+      captionStyle: {fontFamily: "SimHei", fontSize: 28, maxCharsPerLine: 14, maxLines: 2, bottomMargin: 92, backgroundColor: "rgba(24,22,19,0.82)", textColor: "#ffffff", highlightColor: "#f4c95d", safeAreaHeight: 196},
       inputVersions: {},
     }}
     calculateMetadata={({props}) => ({

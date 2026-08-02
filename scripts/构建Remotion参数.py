@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -24,7 +25,7 @@ DEFAULT_CAPTION_STYLE = {
 
 
 def _camel_caption_style(style: dict[str, Any]) -> dict[str, Any]:
-    return {
+    result = {
         "fontFamily": style["font_family"],
         "fontSize": style["font_size"],
         "maxCharsPerLine": style["max_chars_per_line"],
@@ -34,6 +35,34 @@ def _camel_caption_style(style: dict[str, Any]) -> dict[str, Any]:
         "textColor": style["text_color"],
         "highlightColor": style["highlight_color"],
     }
+    result["safeAreaHeight"] = math.ceil(
+        result["bottomMargin"] + result["maxLines"] * result["fontSize"] * 1.35 + 28
+    )
+    return result
+
+
+def _validate_captions(captions: list[dict[str, Any]], style: dict[str, Any], duration_seconds: float) -> None:
+    capacity = style["maxCharsPerLine"] * style["maxLines"]
+    previous_end = -1.0
+    for index, caption in enumerate(captions):
+        text = str(caption.get("text", ""))
+        explicit_lines = text.splitlines() or [text]
+        if len(explicit_lines) > style["maxLines"]:
+            raise ValueError(f"字幕 {index} 行数超过 {style['maxLines']} 行上限")
+        if "\n" in text and any(len(re.sub(r"\s+", "", line)) > style["maxCharsPerLine"] for line in explicit_lines):
+            raise ValueError(f"字幕 {index} 单行超过 {style['maxCharsPerLine']} 字上限")
+        visible_text = re.sub(r"\s+", "", text)
+        if len(visible_text) > capacity:
+            raise ValueError(f"字幕 {index} 超过 {style['maxLines']} 行 × {style['maxCharsPerLine']} 字上限，请先拆分")
+        start = caption.get("startMs")
+        end = caption.get("endMs")
+        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or start < 0 or end <= start:
+            raise ValueError(f"字幕 {index} 时间必须满足 0 <= startMs < endMs")
+        if end > duration_seconds * 1000 + 1e-6:
+            raise ValueError(f"字幕 {index} 超出视频总时长")
+        if start < previous_end - 1e-6:
+            raise ValueError(f"字幕 {index} 与前一条字幕时间重叠")
+        previous_end = end
 
 
 def _load_validator():
@@ -99,13 +128,17 @@ def build_props(
 
     assets = {asset["asset_id"]: asset for asset in asset_catalog["assets"]}
     caption_style = _camel_caption_style(contract.get("caption_style", DEFAULT_CAPTION_STYLE))
-    caption_capacity = caption_style["maxCharsPerLine"] * caption_style["maxLines"]
-    for index, caption in enumerate(captions):
-        visible_text = re.sub(r"\s+", "", str(caption.get("text", "")))
-        if len(visible_text) > caption_capacity:
-            raise ValueError(
-                f"字幕 {index} 超过 {caption_style['maxLines']} 行 × {caption_style['maxCharsPerLine']} 字上限，请先拆分"
-            )
+    if caption_style["safeAreaHeight"] > contract["target"]["height"] * 0.65:
+        raise ValueError("字幕安全区占用超过画布高度的 65%，请降低字号、行数或底部边距")
+    geometric_chars_per_line = max(
+        1,
+        math.floor((contract["target"]["width"] * 0.86 - 44) / caption_style["fontSize"]),
+    )
+    if caption_style["maxCharsPerLine"] > geometric_chars_per_line:
+        raise ValueError(
+            f"字幕单行配置超过当前画布与字号可容纳的 {geometric_chars_per_line} 字，请降低字号或每行字数"
+        )
+    _validate_captions(captions, caption_style, rhythm_plan["duration_seconds"])
     inserts: list[dict[str, Any]] = []
     for decision in rhythm_plan["decisions"]:
         asset_id = decision["asset_id"]
@@ -121,6 +154,8 @@ def build_props(
         timeline_window = decision["timeline_window"]
         render_window = decision["render_window"]
         if asset.get("brand_evidence"):
+            if decision["role"] != "brand_evidence":
+                raise ValueError(f"品牌证据 {asset_id} 的职责必须为 brand_evidence")
             if decision["layout"] != "brand_evidence" or decision["main_state"] != "hidden" or decision.get("display_copy"):
                 raise ValueError(f"品牌证据 {asset_id} 必须完整展示：隐藏主素材小窗且不得叠加解释文案")
         fps = contract["target"]["fps"]
@@ -155,7 +190,7 @@ def build_props(
                 "mainState": decision["main_state"],
                 "editorialReason": decision["reason"],
                 "explanation": decision.get("display_copy", ""),
-                "title": decision.get("title"),
+                "title": decision.get("title") or "",
             }
         )
 

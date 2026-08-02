@@ -1,5 +1,6 @@
 export type Size = {width: number; height: number};
 export type Rect = {x: number; y: number; width: number; height: number};
+export type LayoutGeometry = {media: Rect; copyBottom: number};
 
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
@@ -21,6 +22,45 @@ export const noUpscaleMediaStyle = (
   boxHeight: number,
 ) => ({...containedSize(sourceWidth, sourceHeight, boxWidth, boxHeight), objectFit: "contain" as const});
 
+export const captionSafeHeight = (style: {fontSize: number; maxLines: number; bottomMargin: number}) =>
+  Math.ceil(style.bottomMargin + style.maxLines * style.fontSize * 1.35 + 28);
+
+export const responsivePipRect = (canvas: Size, side: "pip_left" | "pip_right"): Rect => {
+  const rawWidth = Math.min(canvas.width * 0.24, canvas.height * 0.3 * 9 / 16);
+  const width = Math.round(rawWidth);
+  const height = Math.ceil(rawWidth * 16 / 9);
+  const marginX = Math.round(canvas.width * 0.0556);
+  const y = Math.round(canvas.height * 0.0477);
+  return {x: side === "pip_right" ? canvas.width - marginX - width : marginX, y, width, height};
+};
+
+export const responsiveTypography = (canvas: Size) => ({
+  title: Math.max(18, Math.round(canvas.width * 34 / 720)),
+  body: Math.max(16, Math.round(canvas.width * 25 / 720)),
+});
+
+export const responsivePipChrome = (canvas: Size) => ({
+  border: Math.max(1, Math.round(canvas.width * 3 / 720)),
+  radius: Math.max(8, Math.round(canvas.width * 20 / 720)),
+});
+
+export const responsiveLayout = (canvas: Size, layout: "portrait" | "landscape" | "brand_evidence", safeHeight: number): LayoutGeometry => {
+  const top = Math.max(24, Math.round(canvas.height * 0.045));
+  const margin = Math.max(24, Math.round(canvas.width * 0.08));
+  const copyBottom = safeHeight + Math.max(20, Math.round(canvas.height * 0.02));
+  if (layout === "brand_evidence") {
+    const bottom = copyBottom;
+    return {media: {x: margin, y: top, width: Math.max(1, canvas.width - margin * 2), height: Math.max(1, canvas.height - top - bottom)}, copyBottom};
+  }
+  if (layout === "portrait") {
+    const right = Math.max(margin, Math.round(canvas.width * 0.42));
+    const bottom = safeHeight + Math.max(80, Math.round(canvas.height * 0.115));
+    return {media: {x: margin, y: top, width: Math.max(1, canvas.width - margin - right), height: Math.max(1, canvas.height - top - bottom)}, copyBottom};
+  }
+  const bottom = safeHeight + Math.max(80, Math.round(canvas.height * 0.1125));
+  return {media: {x: margin, y: top, width: Math.max(1, canvas.width - margin * 2), height: Math.max(1, canvas.height - top - bottom)}, copyBottom};
+};
+
 export const crossfadeOpacity = (frame: number, durationInFrames: number) => {
   const incoming = durationInFrames <= 0 ? 1 : clamp(frame / durationInFrames, 0, 1);
   return {outgoing: 1 - incoming, incoming};
@@ -28,6 +68,55 @@ export const crossfadeOpacity = (frame: number, durationInFrames: number) => {
 
 export const crossfadeWeightsAtFrame = (frame: number, startFrame: number, endFrame: number) =>
   crossfadeOpacity(frame - startFrame, Math.max(0, endFrame - startFrame));
+
+type TransitionInsert = {
+  renderStartSeconds: number;
+  renderEndSeconds: number;
+  timelineStartSeconds: number;
+  timelineEndSeconds: number;
+  transitionSeconds: number;
+  transitionType: "crossfade" | "fade_through_anchor";
+};
+
+export const insertOpacityAtFrame = (globalFrame: number, index: number, inserts: TransitionInsert[], fps: number) => {
+  const insert = inserts[index];
+  const start = insert.renderStartSeconds * fps;
+  const end = insert.renderEndSeconds * fps;
+  if (globalFrame < start || globalFrame > end) return 0;
+  const transitionFrames = Math.round(insert.transitionSeconds * fps);
+  let opacity = transitionFrames <= 0 ? 1 : sceneOpacity(globalFrame - start, end - start, transitionFrames);
+  const previous = inserts[index - 1];
+  if (previous) {
+    const overlapStart = start;
+    const overlapEnd = insert.transitionType === "fade_through_anchor"
+      ? previous.renderEndSeconds * fps
+      : Math.min(previous.renderEndSeconds * fps, start + transitionFrames);
+    if (overlapEnd > overlapStart && globalFrame <= overlapEnd) {
+      if (insert.transitionType === "crossfade") {
+        opacity = crossfadeWeightsAtFrame(globalFrame, overlapStart, overlapEnd).incoming;
+      } else {
+        const pivot = (overlapStart + previous.renderEndSeconds * fps) / 2;
+        opacity = globalFrame <= pivot ? 0 : clamp((globalFrame - pivot) / Math.max(1, previous.renderEndSeconds * fps - pivot), 0, 1);
+      }
+    }
+  }
+  const next = inserts[index + 1];
+  if (next) {
+    const overlapStart = next.renderStartSeconds * fps;
+    const overlapEnd = next.transitionType === "fade_through_anchor"
+      ? end
+      : Math.min(end, overlapStart + next.transitionSeconds * fps);
+    if (overlapEnd > overlapStart && globalFrame >= overlapStart) {
+      if (next.transitionType === "crossfade") {
+        opacity = 1;
+      } else {
+        const pivot = (overlapStart + end) / 2;
+        opacity = globalFrame <= pivot ? 1 - clamp((globalFrame - overlapStart) / Math.max(1, pivot - overlapStart), 0, 1) : 0;
+      }
+    }
+  }
+  return opacity;
+};
 
 export const pipAmountAtFrame = (
   frame: number,
@@ -58,37 +147,57 @@ export type ContinuityGroup = {
   pipExitSeconds: number;
 };
 
+export const buildFullscreenRanges = (inserts: Array<{assetId: string; mainState: string; renderStartSeconds: number; renderEndSeconds: number}>) =>
+  inserts
+    .filter((insert) => insert.mainState === "fullscreen")
+    .map((insert) => ({assetId: insert.assetId, startSeconds: insert.renderStartSeconds, endSeconds: insert.renderEndSeconds}));
+
 export const buildContinuityGroups = (inserts: ContinuityInsert[], maximumGapSeconds: number): ContinuityGroup[] => {
   const groups: ContinuityGroup[] = [];
-  const ordered = [...inserts].sort((left, right) => left.renderStartSeconds - right.renderStartSeconds);
-  for (const insert of ordered) {
-    const previous = groups.at(-1);
-    const overlapsPrevious = previous ? insert.renderStartSeconds < previous.endSeconds : false;
-    if (!insert.mainState.startsWith("pip")) {
-      if (previous && overlapsPrevious) {
-        previous.endSeconds = insert.renderStartSeconds;
+  const protectedRanges = inserts
+    .filter((item) => !item.mainState.startsWith("pip"))
+    .map((item) => [item.renderStartSeconds, item.renderEndSeconds] as const)
+    .sort((left, right) => left[0] - right[0]);
+  const candidates = inserts
+    .filter((item) => item.mainState.startsWith("pip"))
+    .flatMap((insert) => {
+      let segments: Array<[number, number]> = [[insert.renderStartSeconds, insert.renderEndSeconds]];
+      for (const [protectedStart, protectedEnd] of protectedRanges) {
+        segments = segments.flatMap(([start, end]) => {
+          if (protectedEnd <= start || protectedStart >= end) return [[start, end]];
+          const result: Array<[number, number]> = [];
+          if (start < protectedStart) result.push([start, protectedStart]);
+          if (protectedEnd < end) result.push([protectedEnd, end]);
+          return result;
+        });
       }
-      continue;
-    }
+      return segments.map(([start, end]) => ({insert, start, end}));
+    })
+    .sort((left, right) => left.start - right.start);
+  for (const candidate of candidates) {
+    const {insert, start, end} = candidate;
+    const previous = groups.at(-1);
+    const overlapsPrevious = previous ? start < previous.endSeconds : false;
+    const protectionBetween = previous
+      ? protectedRanges.some(([protectedStart, protectedEnd]) => protectedStart < start && protectedEnd > previous.endSeconds)
+      : false;
     if (
       previous &&
       previous.mainState === insert.mainState &&
+      !protectionBetween &&
       (overlapsPrevious || (
         previous.visualChapter === insert.visualChapter &&
-        insert.renderStartSeconds - previous.endSeconds <= maximumGapSeconds
+        start - previous.endSeconds <= maximumGapSeconds
       ))
     ) {
-      previous.endSeconds = Math.max(previous.endSeconds, insert.renderEndSeconds);
+      previous.endSeconds = Math.max(previous.endSeconds, end);
       previous.pipExitSeconds = insert.pipExitSeconds;
     } else {
-      if (previous && overlapsPrevious) {
-        previous.endSeconds = insert.renderStartSeconds;
-      }
       groups.push({
         visualChapter: insert.visualChapter,
         mainState: insert.mainState,
-        startSeconds: insert.renderStartSeconds,
-        endSeconds: insert.renderEndSeconds,
+        startSeconds: start,
+        endSeconds: end,
         pipEnterSeconds: insert.pipEnterSeconds,
         pipExitSeconds: insert.pipExitSeconds,
       });

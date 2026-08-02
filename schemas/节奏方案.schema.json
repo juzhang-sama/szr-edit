@@ -15,6 +15,12 @@
         "reason": {"type": "string", "minLength": 1},
         "title": {"type": "string"}
       },
+      "allOf": [
+        {
+          "if": {"properties": {"strategy": {"const": "title_first"}}, "required": ["strategy"]},
+          "then": {"required": ["title"], "properties": {"title": {"type": "string", "pattern": ".*\\S.*"}}}
+        }
+      ],
       "additionalProperties": false
     },
     "decisions": {
@@ -40,8 +46,27 @@
           "main_state": {"enum": ["fullscreen", "pip_left", "pip_right", "hidden"]},
           "reason": {"type": "string", "minLength": 1},
           "display_copy": {"type": "string"},
+          "title": {"type": "string"},
           "rejected_alternatives": {"type": "array"}
         },
+        "allOf": [
+          {
+            "if": {"properties": {"role": {"const": "visual_only"}}, "required": ["role"]},
+            "then": {"properties": {"display_copy": {"maxLength": 0}, "title": {"maxLength": 0}}}
+          },
+          {
+            "if": {"properties": {"role": {"const": "short_title"}}, "required": ["role"]},
+            "then": {"required": ["title"], "properties": {"title": {"minLength": 1}, "display_copy": {"maxLength": 0}}}
+          },
+          {
+            "if": {"properties": {"role": {"const": "full_explanation"}}, "required": ["role"]},
+            "then": {"properties": {"display_copy": {"minLength": 1}}}
+          },
+          {
+            "if": {"properties": {"role": {"const": "brand_evidence"}}, "required": ["role"]},
+            "then": {"properties": {"layout": {"const": "brand_evidence"}, "main_state": {"const": "hidden"}, "display_copy": {"maxLength": 0}}}
+          }
+        ],
         "additionalProperties": true
       }
     }

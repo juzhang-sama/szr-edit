@@ -37,6 +37,10 @@ description: 使用 OpenMontage、Remotion 和 FFmpeg 制作以人物口播为�
 - 同一视觉章节的连续贴片共享一次主素材全屏↔PiP 状态动画；主素材按全片时间同步播放，禁止在贴片切换时重启。
 - 相邻贴片必须使用真实互补 crossfade 或明确回到主素材；转场手柄不计入有效停留。
 - 品牌证据强制隐藏 PiP 和解释卡，媒体区与字幕安全区不得碰撞；字幕样式、单行字数和最大行数来自已确认契约。
+- 品牌证据的完整 `render_window` 都是保护区；前后贴片即使有转场重叠，也不得让 PiP 提前进入或延迟退出。
+- `title_first` 必须提供非空标题；有效贴片窗口必须完全位于匹配口播窗口内，只有转场手柄可以向外延伸。
+- `visual_only` 不显示说明，`short_title` 只显示标题，`full_explanation` 必须提供显示文案；字幕时间轴必须递增、互不重叠且不超出成片。
+- 版式、PiP、边框和说明字号随画布缩放；字幕安全区根据字号、行数和底边距计算，无法容纳时在渲染前停止。
 - Remotion 负责确定性视觉合成；FFmpeg 负责探测、批准音轨的码流复制和技术验收。
 - Provider、模型、runtime 或 composition mode 发生变化时，先沟通，再以相同 `(category, subject)` 追加 decision log。
 - 技术通过不等于用户通过。用户实际观看最终成片前，checkpoint 保持 `awaiting_human`。

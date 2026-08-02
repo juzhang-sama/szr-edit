@@ -80,6 +80,8 @@ def validate_artifact(kind: str, data: dict) -> list[str]:
             first_change = hook.get("first_visual_change_seconds")
             if isinstance(first_change, (int, float)) and not hook_window[0] <= first_change <= hook_window[1]:
                 errors.append("hook_plan.first_visual_change_seconds: must fall inside hook window")
+        if hook.get("strategy") == "title_first" and not str(hook.get("title", "")).strip():
+            errors.append("hook_plan.title: title_first requires a non-empty title")
         decisions = data.get("decisions", [])
         if len(hook_window) == 2 and decisions:
             first_render_starts = [item.get("render_window", [None])[0] for item in decisions if len(item.get("render_window", [])) == 2]
@@ -120,8 +122,17 @@ def validate_artifact(kind: str, data: dict) -> list[str]:
             if len(timeline) == 2 and len(render) == 2 and isinstance(transition, (int, float)):
                 if render[0] > timeline[0] - transition + 1e-6 or render[1] < timeline[1] + transition - 1e-6:
                     errors.append(f"decisions.{index}.render_window: missing transition handles")
-            if len(speech) == 2 and len(timeline) == 2 and (speech[1] <= timeline[0] or timeline[1] <= speech[0]):
-                errors.append(f"decisions.{index}.speech_window: must overlap timeline_window")
+            if len(speech) == 2 and len(timeline) == 2:
+                if timeline[0] < speech[0] - 1e-6 or timeline[1] > speech[1] + 1e-6:
+                    errors.append(f"decisions.{index}.timeline_window: must stay inside speech_window")
+            display_copy = str(decision.get("display_copy", "")).strip()
+            title = str(decision.get("title", "")).strip()
+            if role == "visual_only" and (display_copy or title):
+                errors.append(f"decisions.{index}: visual_only must not contain title or display_copy")
+            elif role == "short_title" and (not title or display_copy):
+                errors.append(f"decisions.{index}: short_title requires title and an empty display_copy")
+            elif role == "full_explanation" and not display_copy:
+                errors.append(f"decisions.{index}: full_explanation requires display_copy")
             if decision.get("role") == "brand_evidence":
                 if decision.get("layout") != "brand_evidence" or decision.get("main_state") != "hidden":
                     errors.append(f"decisions.{index}: 品牌证据 must use brand_evidence layout with hidden anchor")

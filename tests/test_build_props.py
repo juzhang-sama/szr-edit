@@ -153,6 +153,12 @@ def test_brand_evidence_cannot_be_occluded_by_pip_or_explanation(tmp_path: Path)
         builder.build_props(contract=contract, asset_catalog=catalog, rhythm_plan=rhythm, captions=[],
                             anchor_path=anchor, public_dir=tmp_path / "public", input_versions={})
 
+    decision = rhythm["decisions"][0]
+    decision.update({"main_state": "hidden", "display_copy": "", "role": "visual_only"})
+    with pytest.raises(ValueError, match="职责"):
+        builder.build_props(contract=contract, asset_catalog=catalog, rhythm_plan=rhythm, captions=[],
+                            anchor_path=anchor, public_dir=tmp_path / "public", input_versions={})
+
 
 def test_viewer_copy_and_continuity_fields_are_preserved(tmp_path: Path) -> None:
     builder = _load_script("构建Remotion参数.py", "editorial_props_v11")
@@ -170,14 +176,14 @@ def test_viewer_copy_and_continuity_fields_are_preserved(tmp_path: Path) -> None
     catalog = {"assets": [{"asset_id": "insert", "path": str(insert), "media_type": "image", "width": 320,
                              "height": 180, "brand_evidence": False, "allow_occlusion": True}]}
     rhythm = {
-        "duration_seconds": 3,
+        "duration_seconds": 4,
         "hook_plan": {"window": [0, 3], "strategy": "insert_first", "visual_change_required": True,
                       "first_visual_change_seconds": 0, "reason": "贴片立即建立语义"},
-        "decisions": [{"asset_id": "insert", "asset_duration_seconds": 3, "speech_window": [0, 3],
-                       "source_window": [0, 3], "timeline_window": [0.5, 2.5], "render_window": [0, 3],
-                       "effective_dwell_seconds": 2, "transition_seconds": 0.5, "visual_chapter": "chapter",
+        "decisions": [{"asset_id": "insert", "asset_duration_seconds": 4, "speech_window": [0, 4],
+                       "source_window": [0, 4], "timeline_window": [0.5, 3.5], "render_window": [0, 4],
+                       "effective_dwell_seconds": 3, "transition_seconds": 0.5, "visual_chapter": "chapter",
                        "layout": "landscape", "main_state": "pip_left", "reason": "内部选择理由",
-                       "display_copy": "给观众看的解释", "role": "visual_only", "transition_type": "crossfade",
+                       "display_copy": "给观众看的解释", "role": "full_explanation", "transition_type": "crossfade",
                        "pip_enter_seconds": 0.7, "pip_exit_seconds": 0.6, "rejected_alternatives": []}]}
 
     props = builder.build_props(contract=contract, asset_catalog=catalog, rhythm_plan=rhythm, captions=[],
@@ -215,3 +221,64 @@ def test_caption_overflow_is_rejected_before_render(tmp_path: Path) -> None:
             captions=[{"text": "这是一条明显过长的字幕", "startMs": 0, "endMs": 1000, "timestampMs": 0, "confidence": 1}],
             anchor_path=anchor, public_dir=tmp_path / "public", input_versions={},
         )
+
+
+@pytest.mark.parametrize(
+    "captions, message",
+    [
+        ([{"text": "1234567\n1", "startMs": 0, "endMs": 1000, "timestampMs": 0, "confidence": 1}], "单行"),
+        ([{"text": "1\n2\n3", "startMs": 0, "endMs": 1000, "timestampMs": 0, "confidence": 1}], "行数"),
+        ([{"text": "时间倒置", "startMs": 1000, "endMs": 500, "timestampMs": 1000, "confidence": 1}], "时间"),
+        ([
+            {"text": "第一条", "startMs": 0, "endMs": 1200, "timestampMs": 0, "confidence": 1},
+            {"text": "第二条", "startMs": 1000, "endMs": 1800, "timestampMs": 1000, "confidence": 1},
+        ], "重叠"),
+        ([{"text": "超出视频", "startMs": 2500, "endMs": 3500, "timestampMs": 2500, "confidence": 1}], "总时长"),
+    ],
+)
+def test_caption_lines_and_timing_are_strictly_validated(tmp_path: Path, captions: list[dict], message: str) -> None:
+    builder = _load_script("构建Remotion参数.py", f"caption_strict_{message}")
+    anchor = tmp_path / "anchor.mp4"
+    anchor.write_bytes(b"anchor")
+    contract = {
+        "preset": "general", "execution_mode": "precision", "anchor_policy": "protect_complete",
+        "local_assets_first": True, "ai_policy": "explicit_approval", "target": {"width": 720, "height": 1280, "fps": 30},
+        "caption_style": {"font_family": "SimHei", "font_size": 28, "max_chars_per_line": 6, "max_lines": 2,
+                          "bottom_margin": 92, "background_color": "#111111", "text_color": "#ffffff",
+                          "highlight_color": "#f4c95d"},
+    }
+    rhythm = {"duration_seconds": 3, "hook_plan": {"window": [0, 3], "strategy": "speaker_first",
+              "visual_change_required": False, "first_visual_change_seconds": 3, "reason": "开场"}, "decisions": []}
+
+    with pytest.raises(ValueError, match=message):
+        builder.build_props(contract=contract, asset_catalog={"assets": []}, rhythm_plan=rhythm, captions=captions,
+                            anchor_path=anchor, public_dir=tmp_path / "public", input_versions={})
+
+
+def test_caption_safe_area_is_derived_and_impossible_contract_is_rejected(tmp_path: Path) -> None:
+    builder = _load_script("构建Remotion参数.py", "caption_geometry")
+    anchor = tmp_path / "anchor.mp4"
+    anchor.write_bytes(b"anchor")
+    base_style = {"font_family": "SimHei", "font_size": 28, "max_chars_per_line": 14, "max_lines": 2,
+                  "bottom_margin": 92, "background_color": "#111111", "text_color": "#ffffff",
+                  "highlight_color": "#f4c95d"}
+    contract = {"preset": "general", "execution_mode": "precision", "anchor_policy": "protect_complete",
+                "local_assets_first": True, "ai_policy": "explicit_approval",
+                "target": {"width": 720, "height": 1280, "fps": 30}, "caption_style": base_style}
+    rhythm = {"duration_seconds": 3, "hook_plan": {"window": [0, 3], "strategy": "speaker_first",
+              "visual_change_required": False, "first_visual_change_seconds": 3, "reason": "开场"}, "decisions": []}
+
+    props = builder.build_props(contract=contract, asset_catalog={"assets": []}, rhythm_plan=rhythm, captions=[],
+                                anchor_path=anchor, public_dir=tmp_path / "public", input_versions={})
+    assert props["captionStyle"]["safeAreaHeight"] > base_style["bottom_margin"]
+
+    tiny = {**contract, "target": {"width": 320, "height": 320, "fps": 30},
+            "caption_style": {**base_style, "font_size": 64, "max_lines": 3, "bottom_margin": 48}}
+    with pytest.raises(ValueError, match="字幕安全区"):
+        builder.build_props(contract=tiny, asset_catalog={"assets": []}, rhythm_plan=rhythm, captions=[],
+                            anchor_path=anchor, public_dir=tmp_path / "public-2", input_versions={})
+
+    too_wide = {**contract, "caption_style": {**base_style, "font_size": 64, "max_chars_per_line": 30}}
+    with pytest.raises(ValueError, match="字幕单行"):
+        builder.build_props(contract=too_wide, asset_catalog={"assets": []}, rhythm_plan=rhythm, captions=[],
+                            anchor_path=anchor, public_dir=tmp_path / "public-3", input_versions={})

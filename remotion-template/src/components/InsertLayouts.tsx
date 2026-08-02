@@ -1,31 +1,32 @@
 import React from "react";
 import {AbsoluteFill, useVideoConfig} from "remotion";
 import type {Insert} from "../types";
+import {responsiveLayout, responsiveTypography} from "../motion";
 
-const copy = (insert: Insert) => (
+const copy = (insert: Insert, typography: {title: number; body: number}) => (
   <div style={{color: "#25231f", fontFamily: "Arial, 'Microsoft YaHei', sans-serif"}}>
-    {insert.title ? <div style={{fontSize: 34, fontWeight: 700, marginBottom: 12}}>{insert.title}</div> : null}
-    {insert.explanation ? <div style={{fontSize: 25, lineHeight: 1.45, color: "#625e55"}}>{insert.explanation}</div> : null}
+    {insert.title ? <div style={{fontSize: typography.title, fontWeight: 700, marginBottom: 12}}>{insert.title}</div> : null}
+    {insert.explanation ? <div style={{fontSize: typography.body, lineHeight: 1.45, color: "#625e55"}}>{insert.explanation}</div> : null}
   </div>
 );
 
 type MediaBox = {width: number; height: number};
 
-export const InsertLayout: React.FC<{insert: Insert; children: (box: MediaBox) => React.ReactNode}> = ({insert, children}) => {
+export const InsertLayout: React.FC<{insert: Insert; captionSafeArea: number; children: (box: MediaBox) => React.ReactNode}> = ({insert, captionSafeArea, children}) => {
   const {width, height} = useVideoConfig();
   const brand = insert.layout === "brand_evidence";
-  const portrait = insert.layout === "portrait";
-  const mediaBox = brand
-    ? {width: width - 116, height: height - 248}
-    : portrait
-      ? {width: width - 358, height: height - 335}
-      : {width: width - 104, height: height - 428};
+  const geometry = responsiveLayout({width, height}, insert.layout, captionSafeArea);
+  const typography = responsiveTypography({width, height});
+  const mediaBox = {width: geometry.media.width, height: geometry.media.height};
   return (
-    <AbsoluteFill style={{backgroundColor: "#f4f0e8", padding: brand ? 58 : 48}}>
+    <AbsoluteFill style={{backgroundColor: "#f4f0e8"}}>
       <div
         style={{
           position: "absolute",
-          inset: brand ? "58px 58px 190px" : portrait ? "90px 300px 245px 58px" : "88px 52px 340px",
+          left: geometry.media.x,
+          top: geometry.media.y,
+          width: geometry.media.width,
+          height: geometry.media.height,
           backgroundColor: "#fffdf8",
           border: "1px solid rgba(92,82,64,0.16)",
           borderRadius: 28,
@@ -39,7 +40,7 @@ export const InsertLayout: React.FC<{insert: Insert; children: (box: MediaBox) =
         {children(mediaBox)}
       </div>
       {!brand && (insert.title || insert.explanation) ? (
-        <div style={{position: "absolute", left: 58, right: portrait ? 56 : 58, bottom: 215}}>{copy(insert)}</div>
+        <div style={{position: "absolute", left: Math.max(24, Math.round(width * 0.08)), right: Math.max(24, Math.round(width * 0.08)), bottom: geometry.copyBottom}}>{copy(insert, typography)}</div>
       ) : null}
     </AbsoluteFill>
   );
